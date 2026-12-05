@@ -23,6 +23,9 @@ mkdirSync(out, { recursive: true });
 function assertSafeOutput(sourceRoot: string, outputRoot: string): void {
   const source = resolve(sourceRoot);
   const destination = resolve(outputRoot);
+  if (existsSync(destination) && lstatSync(destination).isSymbolicLink()) {
+    throw new Error(`MAKEFUN_OUTPUT_DIR output root ${destination} must not be a symbolic link`);
+  }
   const isWithin = (path: string, parent: string): boolean => {
     const fromParent = relative(parent, path);
     return fromParent === '' || (!isAbsolute(fromParent) && fromParent !== '..' && !fromParent.startsWith(`..${sep}`));

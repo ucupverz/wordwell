@@ -1,7 +1,8 @@
 import { PUZZLES, COMMON_WORDS, getDailyPuzzle, isLegalMove, describeMove, getPuzzleResultText } from "./word-engine.js";
+import { emptyHistory, parseHistory, recordResult, currentStreak, formatShareCard } from "./session-ledger.js";
 
 const $ = (selector) => document.querySelector(selector);
-const views = ["home", "how", "play", "result"];
+const views = ["home", "how", "play", "result", "trail"];
 const input = $("#guess-input");
 const chain = $("#chain-list");
 const feedback = $("#feedback");
@@ -13,6 +14,82 @@ let finished = false;
 let paused = false;
 let soundOn = false;
 let toastTimer;
+const HISTORY_KEY = "wordwell.session-ledger.v1";
+let lastResult = null;
+let resultRecorded = false;
+
+function readHistory() {
+  try { return parseHistory(window.localStorage.getItem(HISTORY_KEY)); } catch { return emptyHistory(); }
+}
+
+function updateHomeRecord() {
+  const history = readHistory();
+  const stat = $("#home-record");
+  if (stat) stat.textContent = `${currentStreak(history)}-day streak · ${history.days.reduce((sum, entry) => sum + entry.attempts.length, 0)} puzzles logged`;
+}
+
+function saveResult(won) {
+  if (resultRecorded) return;
+  resultRecorded = true;
+  const result = { day: new Date().toISOString().slice(0, 10), start: activePuzzle.start, target: activePuzzle.target, won, moves: Math.max(1, words.length - 1), route: [...words] };
+  lastResult = result;
+  try {
+    const history = recordResult(readHistory(), result);
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  } catch { /* Storage is optional; the round and share card still work. */ }
+  updateHomeRecord();
+}
+
+function renderTrail() {
+  const history = readHistory();
+  const rows = history.days.flatMap((entry) => entry.attempts.map((attempt) => ({ day: entry.day, start: entry.start, target: entry.target, ...attempt }))).sort((a, b) => b.day.localeCompare(a.day));
+  const list = $("#trail-list");
+  list.replaceChildren();
+  $("#trail-summary").textContent = `${currentStreak(history)}-day streak · ${rows.length} puzzles logged`;
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "trail-empty";
+    empty.textContent = "No journeys yet. Your first route will appear here.";
+    list.append(empty);
+    return;
+  }
+  for (const row of rows) {
+    const item = document.createElement("article");
+    item.className = "trail-entry";
+    const date = document.createElement("time");
+    date.dateTime = row.day;
+    date.textContent = row.day;
+    const route = document.createElement("p");
+    route.textContent = row.route?.length ? row.route.join(" → ") : `${row.start} → ${row.target}`;
+    const outcome = document.createElement("span");
+    outcome.textContent = `${row.won ? "Win" : "Loss"} · ${row.moves} moves`;
+    item.append(date, route, outcome);
+    list.append(item);
+  }
+}
+
+function openTrail() { renderTrail(); showView("trail"); }
+
+async function shareResult() {
+  if (!lastResult) return;
+  const text = formatShareCard(lastResult);
+  const fallback = $("#share-fallback");
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      fallback.hidden = true;
+      $("#share-fallback-label").hidden = true;
+      showToast("Result copied to clipboard.");
+      return;
+    }
+  } catch { /* Continue to the selectable fallback. */ }
+  fallback.value = text;
+  fallback.hidden = false;
+  $("#share-fallback-label").hidden = false;
+  fallback.focus();
+  fallback.select();
+  showToast("Clipboard unavailable. Share text is selected below.");
+}
 
 function showView(name) {
   for (const id of views) $("#" + id).classList.toggle("active", id === name);
@@ -78,6 +155,7 @@ function startRound() {
   choosePuzzle();
   words = [activePuzzle.start];
   finished = false;
+  resultRecorded = false;
   paused = false;
   $("#start-word").textContent = activePuzzle.start;
   $("#target-word").textContent = activePuzzle.target;
@@ -172,11 +250,13 @@ function submitGuess(event) {
   playTone(420 + words.length * 38, 0.08);
   if (guess === activePuzzle.target) {
     finished = true;
+    saveResult(true);
     renderChain();
     showResult();
     return;
   }
   if (words.length - 1 === activePuzzle.par) {
+    saveResult(false);
     renderChain();
     showFeedback("All moves used. One letter at a time—start another walk to try again.", "bad");
     finished = true;
@@ -252,9 +332,19 @@ $("#play-button").addEventListener("click", startRound);
 $("#how-play").addEventListener("click", startRound);
 $("#how-button").addEventListener("click", () => showView("how"));
 $("#footer-how").addEventListener("click", () => showView("how"));
+$("#trail-button").addEventListener("click", openTrail);
+$("#trail-back").addEventListener("click", () => showView("home"));
+$("#clear-history").addEventListener("click", () => {
+  if (!window.confirm("Clear all saved journey history? This cannot be undone.")) return;
+  try { window.localStorage.removeItem(HISTORY_KEY); } catch { /* Continue with an empty in-memory journal. */ }
+  lastResult = null;
+  updateHomeRecord();
+  renderTrail();
+});
 $("#home-button").addEventListener("click", () => showView("home"));
 $("#again-button").addEventListener("click", startRound);
 $("#restart-button").addEventListener("click", startRound);
+$("#share-button").addEventListener("click", shareResult);
 $("#hint-button").addEventListener("click", revealHint);
 $("#pause-button").addEventListener("click", togglePause);
 $("#resume-button").addEventListener("click", togglePause);
@@ -287,4 +377,5 @@ function showToast(message) {
 
 startRound();
 updatePauseState();
+updateHomeRecord();
 showView("home");

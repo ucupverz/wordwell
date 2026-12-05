@@ -16,6 +16,7 @@ Open `game/index.html` directly in a modern browser, or serve this folder with a
 - Backspace edits the input; click a word already in your chain to inspect the changed position.
 - Escape toggles a real pause overlay; the input and submit button lock until you resume. Backspace focuses the input when it is not already focused.
 - Use the nudge button for a puzzle hint. Sound is optional and off by default.
+- Open Progress & Journey from the home screen to review locally saved wins and losses; completed routes can be copied from the result screen. History stays in this browser and can be cleared from the journal.
 
 ## Rules
 
