@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101510">
+  <title>Wordwell — Weave a word path</title>
+  <meta name="description" content="Weave a route between two words: change one letter at a time, and never move the same letter slot twice in a row.">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Wordwell home"><span class="brand-mark">w.</span><span>wordwell</span></a>
+      <div class="top-meta"><span class="live-dot"></span><span>OFFLINE EDITION</span><span class="meta-sep">·</span><span>NO TIMER. JUST ONE MORE WORD.</span></div>
+      <button class="icon-button" id="sound-toggle" type="button" aria-pressed="false" aria-label="Toggle sound" title="Toggle sound">♫</button>
+    </header>
+
+    <section class="view active" id="home" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> THE DAILY POSITION-WEAVE PUZZLE</p>
+        <h1 id="hero-title">Two words.<br><em>One woven</em><br>way through.</h1>
+        <p class="hero-lede">Change one letter at a time. Change a different letter slot on your next move. Every stop must be a real word.</p>
+        <div class="hero-actions"><button class="button primary" id="play-button">Play today’s puzzle <span>↗</span></button><button class="text-button" id="how-button">How it works <span>↓</span></button></div>
+        <div class="hero-footnote"><span class="tiny-star">✳</span> A two-minute word walk. No streaks to lose.</div>
+      </div>
+      <div class="hero-art" aria-label="A word path that alternates changed letter positions">
+        <div class="art-orbit orbit-a"></div><div class="art-orbit orbit-b"></div>
+        <span class="art-label label-one">ALTERNATE THE POSITIONS</span><span class="art-label label-two">A SMALL RULE · NEW ROUTES</span>
+        <div class="orbit-node node-one"><span>cold</span><i>START</i></div>
+        <div class="orbit-node node-two"><span>cord</span><i>03</i></div>
+        <div class="orbit-node node-three"><span>card</span><i>02</i></div>
+        <div class="orbit-node node-four"><span>ward</span><i>01</i></div>
+        <div class="orbit-node node-five"><span>warm</span><i>04</i></div>
+        <div class="orbit-center"><span class="center-kicker">ONE LETTER</span><strong>THEN<br>ANOTHER</strong><span class="center-mark">↗</span></div>
+        <div class="art-caption">COLD → CORD → CARD → WARD → WARM <span>4 MOVES</span></div>
+      </div>
+      <div class="stats-strip"><div><b>01</b><span>LETTER PER MOVE</span></div><div><b>↗</b><span>SWITCH SLOTS EACH TURN</span></div><div><b>∞</b><span>VALID WORD PATHS</span></div><div><b>YOU</b><span>WEAVE THE MIDDLE</span></div></div>
+    </section>
+
+    <section class="view how-view" id="how" aria-labelledby="how-title">
+      <div class="section-heading"><p class="eyebrow"><span class="eyebrow-line"></span> THE WEAVE RULES</p><h2 id="how-title">One letter moves.<br><em>The path keeps weaving.</em></h2></div>
+      <div class="rule-layout">
+        <div class="rule-list">
+          <article class="rule"><span class="rule-number">01</span><div><h3>Move one letter</h3><p>Change exactly one letter. All the others stay where they are.</p></div><span class="rule-example">cold <b>→</b> cord · #3</span></article>
+          <article class="rule"><span class="rule-number">02</span><div><h3>Change a different slot</h3><p>Your next move must shift another letter position. No same-slot moves back to back.</p></div><span class="rule-example">cord <b>→</b> card · #2</span></article>
+          <article class="rule"><span class="rule-number">03</span><div><h3>Use real words</h3><p>Every stop is a familiar English word, with the same length from start to finish.</p></div><span class="rule-example">card <b>→</b> ward · #1</span></article>
+          <article class="rule"><span class="rule-number">04</span><div><h3>Weave to the target</h3><p>Choose your route between the daily pair. Read every changed position as it lands.</p></div><span class="rule-example">ward <b>→</b> warm · #4</span></article>
+        </div>
+        <aside class="twist-card"><span class="twist-stamp">THE TWIST · POSITION WEAVE</span><div class="twist-glyph">03<span>↗</span>02</div><h3>Never pull the same<br>thread twice in a row.</h3><p>Change one letter each turn, then shift the next move to another slot. A tiny constraint opens a fresh route across the words.</p><div class="twist-path"><span>cold</span><i>03</i><span>cord</span><i>02</i><span>card</span><i>01</i><span>ward</span><i>04</i><span>warm</span></div></aside>
+      </div>
+      <div class="how-bottom"><p><strong>Controls</strong> Type a word and press <kbd>Enter</kbd>. Use <kbd>Backspace</kbd> to edit. Click a past word to inspect its changed slot. <kbd>Esc</kbd> pauses.</p><button class="button primary" id="how-play">Got it. Start weaving <span>↗</span></button></div>
+    </section>
+
+    <section class="view game-view" id="play" aria-labelledby="game-title">
+      <div class="game-head"><div><p class="eyebrow"><span class="eyebrow-line"></span> TODAY’S WORD WEAVE <span class="seed-tag" id="day-tag">DAILY 01</span></p><h2 id="game-title">A thought in <em>five moves.</em></h2></div><button class="text-button" id="restart-button">Start over <span>↻</span></button></div>
+      <div class="game-grid" id="game-grid">
+        <section class="board-card" aria-label="Word chain play area">
+          <div class="board-top"><span>YOUR CHAIN</span><span id="move-counter">0 / 5 MOVES</span></div>
+          <div class="chain-list" id="chain-list" aria-live="polite"></div>
+          <form class="guess-form" id="guess-form" autocomplete="off"><label for="guess-input" class="sr-only">Enter your next word</label><span class="input-prefix">↳</span><input id="guess-input" name="guess" maxlength="6" placeholder="type the next word" autocapitalize="none" spellcheck="false"><button id="submit-button" type="submit" class="submit-word" aria-label="Submit word">↗</button></form>
+          <div class="feedback" id="feedback" role="status" aria-live="polite">Change one letter to begin the walk.</div>
+          <div class="board-controls"><span>ENTER TO ADD</span><button id="pause-button" class="pause-button" type="button" aria-pressed="false">Pause</button><span>ESC TO PAUSE / RESUME</span><span>CLICK A WORD TO INSPECT ITS POSITION</span></div>
+        </section>
+        <aside class="goal-card"><div class="goal-top"><span>THE TWO ENDS</span><span class="goal-spark">✳</span></div><div class="endpoint start-end"><small>BEGIN WITH</small><strong id="start-word">cold</strong></div><div class="route-line"><span></span><i id="weave-rule">4 LETTERS · MOVE A NEW SLOT EACH TURN</i><span></span></div><div class="endpoint finish-end"><small>END WITH</small><strong id="target-word">warm</strong></div><div class="goal-note"><span class="goal-dot"></span><p id="weave-status">First move: choose any letter slot. Next move must shift to another.</p></div><button class="hint-button" id="hint-button">Need a nudge? <span>+</span></button><div class="hint-copy" id="hint-copy" hidden></div></aside></div>
+      </div>
+        <div id="pause-overlay" class="pause-overlay" hidden><div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title"><p class="eyebrow">A MOMENT TO BREATHE</p><h2 id="pause-title">Your chain<br><em>is right here.</em></h2><p>The board is paused. Your words and moves are saved.</p><button id="resume-button" class="button primary" type="button">Resume weaving <span>↗</span></button></div></div>
+    </section>
+
+    <section class="view result-view" id="result" aria-labelledby="result-title"><div class="result-stamp" id="result-stamp">CLEAN WEAVE <span>✳</span></div><p class="eyebrow"><span class="eyebrow-line"></span> YOUR WORD PATH</p><h2 id="result-title">You got there<br><em>your way.</em></h2><p class="result-copy" id="result-copy">Every turn changed a different letter position.</p><div class="result-chain" id="result-chain"></div><div class="result-actions"><button class="button primary" id="again-button">Take another weave <span>↗</span></button><button class="text-button" id="home-button">Back to the beginning <span>⌂</span></button></div><p class="result-note">Same words. A new pattern each day.</p></section>
+      <footer class="footer"><span>WORDWELL <span class="footer-dot">·</span> WEAVE THE LETTER SLOTS</span><button class="footer-help" id="footer-how">RULES & CONTROLS</button></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
