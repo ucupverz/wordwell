@@ -8,7 +8,7 @@
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
@@ -16,7 +16,51 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Keep the generated dossier outside its inputs; cpSync is not a guard against recursive source/output aliases.
+assertSafeOutput(here, out);
 mkdirSync(out, { recursive: true });
+
+function assertSafeOutput(sourceRoot: string, outputRoot: string): void {
+  const source = resolve(sourceRoot);
+  const destination = resolve(outputRoot);
+  const isWithin = (path: string, parent: string): boolean => {
+    const fromParent = relative(parent, path);
+    return fromParent === '' || (!isAbsolute(fromParent) && fromParent !== '..' && !fromParent.startsWith(`..${sep}`));
+  };
+  const gameSource = resolve(source, 'game');
+  const gameDestination = resolve(destination, 'game');
+  const screenshotSource = resolve(source, 'screenshots');
+  const screenshotDestination = resolve(destination, 'screenshots');
+  const inputs = [
+    resolve(source, 'game'),
+    resolve(source, 'screenshots'),
+    resolve(source, 'vendor'),
+    resolve(source, 'main.ts'),
+  ];
+  const overlaps = (left: string, right: string): boolean => isWithin(left, right) || isWithin(right, left);
+
+  if (inputs.some((input) => overlaps(input, destination))) {
+    throw new Error(`MAKEFUN_OUTPUT_DIR output path ${destination} must not overlap project inputs ${source}`);
+  }
+  for (const [label, input, target] of [
+    ['game', gameSource, gameDestination],
+    ['screenshots', screenshotSource, screenshotDestination],
+  ] as const) {
+    if (overlaps(input, target)) {
+      throw new Error(`MAKEFUN_OUTPUT_DIR ${label} output path ${target} must not overlap source ${input}`);
+    }
+  }
+  const index = join(gameSource, 'index.html');
+  if (!existsSync(index) || !lstatSync(index).isFile()) {
+    throw new Error(`Wordwell source ${index} must be a regular file`);
+  }
+  for (const target of [gameDestination, screenshotDestination]) {
+    if (!existsSync(target)) continue;
+    if (!lstatSync(target).isDirectory()) {
+      throw new Error(`Dossier destination ${target} must be a plain directory, not a file or symbolic link`);
+    }
+  }
+}
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });

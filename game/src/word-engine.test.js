@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   COMMON_WORDS,
   PUZZLES,
@@ -146,6 +149,17 @@ test("README documents the exact live badges and offline verification", async ()
   assert.match(script, /event\.key === "Escape"[\s\S]*?togglePause\(\)/);
   assert.match(script, /input\.disabled = paused \|\| finished/);
   assert.match(script, /if \(finished \|\| paused\) return/);
+});
+
+test("the dossier runner refuses a destination that aliases its source game", () => {
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const result = spawnSync(process.execPath, [join(root, "main.ts"), "--check-output"], {
+    cwd: root,
+    env: { ...process.env, MAKEFUN_OUTPUT_DIR: root },
+    encoding: "utf8",
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /output path.*overlap/i);
 });
 
 console.log(`Checked ${PUZZLES.length} bundled puzzles and ${PUZZLES.reduce((total, puzzle) => total + puzzle.words.length - 1, 0)} catalog route moves.`);
